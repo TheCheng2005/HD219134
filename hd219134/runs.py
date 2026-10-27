@@ -3,11 +3,12 @@
 Groups
   main   the five configurations reported in the paper
   test   internal checks that guide the wording, not reported: the adopted model plus one
-         disputed planet, injection-recovery at and away from the rotation period, and the
-         adopted and 6-planet models with a broad P_rot prior
+         disputed planet, injection-recovery at and away from the rotation period, the
+         adopted and 6-planet models with a broad P_rot prior, and 6-Planet-H fitted to each half
+         of the RVs and with f and i eccentric
 
 All runs: K ~ U(0, 20) m/s for every planet; f, g, i (and the injected planet x) on circular
-orbits; P_rot ~ N(22.56, 0.29) d except in the broad-P_rot tests.
+orbits except in test_H6_ecc; P_rot ~ N(22.56, 0.29) d except in the broad-P_rot tests.
 """
 import pathlib
 import zlib
@@ -15,8 +16,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .data import X_REF
-from .model import TESS_PROT, K_from_mass
+from .data import RV_FILES, X_REF, select_rv
+from .model import TESS_PROT, K_from_mass, inject_rv_signal
 from .planets import CONFIGS, DISPUTED, PLANETS, injected_planet
 
 SAMPLING = dict(chains=4, tune=1500, draws=1500, target_accept=0.98)
@@ -29,6 +30,9 @@ BROAD_PROT = ("uniform", 10.0, 60.0)
 # One chain each: the TESS period, planet f's period, the ~41-d period of the draft's Table 9
 # runs, and twice f's period (RotationTerm also has power at P_rot / 2, so this puts it on f)
 BROAD_PROT_STARTS = (22.56, 22.79, 41.2, 45.6)
+# BJD splitting the RVs into halves with ~58% / 42% of the weight (sum of 1/sigma^2); HARPS-N,
+# which dominates the weight (2012.6-2015.9), is on both sides
+RV_SPLIT = 2457000.0
 
 
 @dataclass(frozen=True)
@@ -40,11 +44,13 @@ class Run:
     injection: tuple = None      # (P [d], K [m/s], t0 [BJD]) added to the RVs before fitting
     prot_prior: tuple = TESS_PROT
     prot_starts: tuple = None    # P_rot [d] to start each chain at (default: the paper posterior draw)
+    rv_window: tuple = None      # (first, last) BJD of the RVs fitted (default: all)
+    eccentric: tuple = ()        # disputed planets fitted with free e and omega anyway
 
     @property
     def circular(self):
         """Disputed and injected planets are fitted on circular orbits."""
-        return tuple(p for p in self.planets if p in DISPUTED or p == "x")
+        return tuple(p for p in self.planets if (p in DISPUTED or p == "x") and p not in self.eccentric)
 
     @property
     def seed(self):
@@ -82,17 +88,36 @@ RUNS = [
     Run("test_M4_broadProt", "test", tuple(M4),
         "4-Planet-M with the same broad P_rot prior; compare with test_H6_broadProt, not with main_M4",
         prot_prior=BROAD_PROT, prot_starts=BROAD_PROT_STARTS),
+    Run("test_H6_early", "test", tuple(CONFIGS["H6"]),
+        "6-Planet-H fitted to the RVs before BJD 2457000 only: same f and i as in the late half?",
+        rv_window=(2440000.0, RV_SPLIT)),
+    Run("test_H6_late", "test", tuple(CONFIGS["H6"]),
+        "6-Planet-H fitted to the RVs from BJD 2457000 on only: same f and i as in the early half?",
+        rv_window=(RV_SPLIT, 2470000.0)),
+    Run("test_H6_ecc", "test", tuple(CONFIGS["H6"]),
+        "6-Planet-H with f and i eccentric: does the fit improve enough to justify e > 0?", eccentric=("f", "i")),
 ]
 RUNS_BY_ID = {r.id: r for r in RUNS}
 assert len(RUNS_BY_ID) == len(RUNS)
 
 
-def chain_initvals(run, n_chains):
+def prepare_data(run, data):
+    """The data a run fits: the RVs with the injected signal added, if any, then cut to the
+    run's time window, if any."""
+    if run.injection:
+        data = inject_rv_signal(data, *run.injection)
+    if run.rv_window:
+        data = select_rv(data, *run.rv_window)
+    return data
+
+
+def chain_initvals(run, n_chains, inst_names=None):
     """Start chain c from draw c of the converged paper 4-planet posterior.
 
     Planets in the 4-planet model start from that draw (its mass converted to K). Other
     planets start at their literature period, phase and mass (converted to K); the prior on
-    K is uniform, so the starting point does not favour them.
+    K is uniform, so the starting point does not favour them. inst_names (default: all) selects
+    the instruments' offsets and jitters when a run fits only some of them.
     """
     init = np.load(INIT_FILE)
     m4 = list(init["planets"])
@@ -114,6 +139,9 @@ def chain_initvals(run, n_chains):
                                      K=K_from_mass(cat["mass"], cat["P"], d["m_star"]))
         ecc_planets = [p for p in run.planets if p not in run.circular]
         iv = {k: v for k, v in d.items() if k not in ("t0", "log_period", "log_m_pl", "secosw", "sesinw")}
+        if inst_names is not None:
+            idx = [[name for name, _, _ in RV_FILES].index(n) for n in inst_names]
+            iv["rv_offsets"], iv["rv_jitters"] = iv["rv_offsets"][idx], iv["rv_jitters"][idx]
         iv["t0"] = np.array([per_planet[p]["t0"] for p in run.planets])
         iv["log_period"] = np.array([per_planet[p]["log_period"] for p in run.planets])
         iv["K_pl"] = np.array([per_planet[p]["K"] for p in run.planets])

@@ -53,15 +53,15 @@ def main(write_reference=False):
     print("3. Every run's model at its starting point")
     from hd219134.metrics import make_point_builder
     from hd219134.model import build_model, inject_rv_signal
-    from hd219134.runs import RUNS, SAMPLING, chain_initvals
+    from hd219134.runs import RUNS, SAMPLING, chain_initvals, prepare_data
 
     ref = json.loads(REFERENCE.read_text(encoding="utf-8")) if REFERENCE.exists() and not write_reference else {}
     new_ref = {}
     timing = None
     for run in RUNS:
-        d = inject_rv_signal(data, *run.injection) if run.injection else data
+        d = prepare_data(run, data)
         model = build_model(d, run.planets, catalog=run.catalog, circular=run.circular, prot_prior=run.prot_prior)
-        point = make_point_builder(model)(chain_initvals(run, 1)[0])
+        point = make_point_builder(model)(chain_initvals(run, 1, d.inst_names)[0])
         f = model.compile_fn([model.logp(), *pytensor.grad(model.logp(), model.value_vars)],
                              inputs=model.value_vars, on_unused_input="ignore")
         lp, *g = f(point)

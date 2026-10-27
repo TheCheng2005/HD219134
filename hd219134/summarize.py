@@ -75,7 +75,7 @@ def summarize(base):
     comp = []
     for r in RUNS:
         m = metrics.get(r.id)
-        if m is None or r.injection:
+        if m is None or r.injection or r.rv_window:
             continue
         dll = m["ll_hat"] - ref["ll_hat"] if ref else None
         dbic = m["bic"] - ref["bic"] if ref else None
@@ -92,7 +92,8 @@ def summarize(base):
     md += ["## Model comparison (relative to main_M4)", "",
            "ln L-hat is the best fit inside the posterior's support. Negative dBIC favours the run over "
            "main_M4. The main_* rows are the paper's Table 6; test_* rows are internal checks. The *_broadProt "
-           "rows have a different P_rot prior: compare them with each other, not with main_M4.", "",
+           "rows have a different P_rot prior: compare them with each other, not with main_M4. Split-data runs "
+           "(test_H6_early, test_H6_late) fit fewer RVs and are left out; see the planet table.", "",
            table(["run", "planets", "circular", "k", "ln L-hat", "d ln L-hat", "dBIC", "median ln L", "dDIC",
                   "converged"],
                  [[c["run"], c["planets"], c["circular"], c["k"], fmt(c["ll_hat"]), fmt(c["d_ll_hat"]),

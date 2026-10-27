@@ -62,8 +62,8 @@ def main(run_id, quick=False):
 
     from .data import load_data
     from .metrics import analyze
-    from .model import build_model, inject_rv_signal
-    from .runs import QUICK_SAMPLING, RUNS_BY_ID, SAMPLING, chain_initvals
+    from .model import build_model
+    from .runs import QUICK_SAMPLING, RUNS_BY_ID, SAMPLING, chain_initvals, prepare_data
 
     warnings.filterwarnings("ignore", category=FutureWarning)
     warnings.filterwarnings("ignore", category=RuntimeWarning, module="arviz")  # R-hat of constant parameters
@@ -78,18 +78,16 @@ def main(run_id, quick=False):
     kind, a, b = run.prot_prior
     log(f"planets {run.planets}, circular {run.circular}, K ~ U(0, 20) m/s, "
         f"P_rot ~ {'N' if kind == 'normal' else 'U'}({a}, {b}), chain starts P_rot {run.prot_starts or 'paper draws'}, "
-        f"injection {run.injection}, sampling {cfg}, seed {run.seed}")
+        f"injection {run.injection}, RV window {run.rv_window or 'all'}, sampling {cfg}, seed {run.seed}")
 
-    data = load_data(verbose=False)
-    if run.injection:
-        P, K, t0 = run.injection
-        data = inject_rv_signal(data, P, K, t0)
+    data = prepare_data(run, load_data(verbose=False))
+    log(f"{len(data.x_rv)} RVs from {', '.join(data.inst_names)}")
     model = build_model(data, run.planets, catalog=run.catalog, circular=run.circular, prot_prior=run.prot_prior)
 
     with model:
         trace = pm.sample(
             tune=cfg["tune"], draws=cfg["draws"], chains=cfg["chains"], cores=cfg["chains"],
-            init="adapt_full", initvals=chain_initvals(run, cfg["chains"]),
+            init="adapt_full", initvals=chain_initvals(run, cfg["chains"], data.inst_names),
             target_accept=cfg["target_accept"], random_seed=run.seed,
             return_inferencedata=True, compute_convergence_checks=False, progressbar=False,
             callback=progress_callback(cfg["tune"] + cfg["draws"], 5 if quick else 100, log),

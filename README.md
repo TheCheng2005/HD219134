@@ -11,7 +11,7 @@ One command does everything:
 python run_suite.py
 ```
 
-It checks the setup, then works through 11 runs, a few at a time.
+It checks the setup, then works through 14 runs, a few at a time.
 After every run it updates `results/summary/SUMMARY.md`. Finished runs are skipped and
 unfinished or failed ones are redone, so after a crash, reboot or Ctrl-C, just run the same
 command again.
@@ -162,6 +162,13 @@ Two more internal runs free P_rot, so the GP can move onto f if that fits better
   If f is activity, the GP should take over its signal and the two runs' ΔBIC should shrink
   toward zero. Compare these two runs with each other, not with `main_M4`.
 
+A real planet is also strictly periodic: the same K, period and phase in any stretch of data.
+Activity signals change as spots evolve and as the magnetic cycle progresses.
+- `test_H6_early` and `test_H6_late`: 6-Planet-H fitted to the RVs before and after BJD 2457000
+  (end of 2014), which splits the RV weight about 58/42 with HARPS-N on both sides. The TESS light
+  curve is fitted in full in both. f and i should come back with consistent K and period. Their
+  ln L is not comparable with the other runs (fewer RVs), so they appear only in the planet table.
+
 ### Problem 7: no direct test of a single planet
 
 The published configurations change several planets at once. For example, 4-Planet-G adds f
@@ -297,7 +304,7 @@ Each run samples 4 chains × (1500 tuning + 1500 kept) iterations on 4 cores. On
 Mac the converged 4-planet model took 12 h; the published 5- and 6-planet models took 35–37 h,
 because the sampler hit its step limit on almost every iteration; the new priors should bring the
 extended models closer to the 4-planet case. With 16 physical cores (4 runs at once) expect roughly
-2–3 days for all 11 runs; with 8 (`--jobs 2`), about 4–5 days. The five reported configurations run
+2–3 days for all 14 runs; with 8 (`--jobs 2`), about 4–5 days. The five reported configurations run
 first. Measured on the Windows work laptop (Intel Core Ultra 5, 16 GB, 3 runs at once): 26–32 h
 per run, the first ~500 tuning iterations taking most of it.
 
@@ -318,12 +325,15 @@ Planets: b, c (transiting), d, h (adopted); f, g, i (disputed); x (synthetic, in
 | `test_inject_27.0` | test | the same injection at 27 d, away from P_rot; should be recovered |
 | `test_H6_broadProt` | test | 6-Planet-H with P_rot ~ U(10, 60) d, chains started at 22.56, 22.79, 41.2 and 45.6 d: does f survive when the GP can move onto it? |
 | `test_M4_broadProt` | test | 4-Planet-M with the same prior and starts; compare with `test_H6_broadProt` |
+| `test_H6_early` | test | 6-Planet-H fitted to the RVs before BJD 2457000 only (1178 RVs, all five instruments) |
+| `test_H6_late` | test | 6-Planet-H fitted to the RVs from BJD 2457000 on (846 RVs; Hamilton has none and is dropped) |
+| `test_H6_ecc` | test | 6-Planet-H with f and i eccentric (k = 60): does e > 0 improve ln L-hat enough to pay for 4 parameters? |
 
 The `main` runs are the paper's Table 6 configurations; `test` runs are internal and not reported.
 
 **Model settings (all runs).** These differ from the September draft, and §5 should describe them:
 - every planet: K ~ U(0, 20) m/s, masses derived from K (problem 5);
-- f, g, i and x: circular orbits; b, c, d, h: free e and ω, as before;
+- f, g, i and x: circular orbits (except in `test_H6_ecc`); b, c, d, h: free e and ω, as before;
 - everything else as in the paper: P_rot ~ N(22.56, 0.29) d (except the two `broadProt` tests), Li et al. (2025) stellar mass,
   literature priors on periods and phases, the same GP, offsets, jitters and activity term.
 

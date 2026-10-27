@@ -1,4 +1,5 @@
 """TESS photometry and RV loading (same cleaning as the paper-era rv_lc_gp_*.py scripts)."""
+import dataclasses
 import pathlib
 from dataclasses import dataclass
 
@@ -104,3 +105,16 @@ def load_data(verbose=True):
     shk_rv_std[harps] = (shk_rv[harps] - np.mean(shk_rv[harps])) / sd
 
     return Data(x, y, yerr, x_rv, y_rv, yerr_rv, id_rv, inst_names, rv_medians, shk_rv_std)
+
+
+def select_rv(data, first, last):
+    """Copy of data keeping only the RVs with first <= BJD < last. Instruments left without RVs
+    are dropped and the rest renumbered (their offsets and jitters would be unconstrained)."""
+    t = data.x_rv + X_REF
+    m = (t >= first) & (t < last)
+    kept = [i for i in range(len(data.inst_names)) if np.any(m & (data.id_rv == i))]
+    new_id = {old: new for new, old in enumerate(kept)}
+    return dataclasses.replace(
+        data, x_rv=data.x_rv[m], y_rv=data.y_rv[m], yerr_rv=data.yerr_rv[m],
+        id_rv=np.array([new_id[i] for i in data.id_rv[m]]), inst_names=[data.inst_names[i] for i in kept],
+        rv_medians=[data.rv_medians[i] for i in kept], shk_rv_std=data.shk_rv_std[m])
