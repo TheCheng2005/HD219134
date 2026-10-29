@@ -59,7 +59,7 @@ class Run:
     @property
     def catalog(self):
         if self.injection:
-            return {**PLANETS, "x": injected_planet(self.injection[0], T0_INJ)}
+            return {**PLANETS, "x": injected_planet(self.injection[0], self.injection[2])}
         return PLANETS
 
 
@@ -96,6 +96,14 @@ RUNS = [
         rv_window=(RV_SPLIT, 2470000.0)),
     Run("test_H6_ecc", "test", tuple(CONFIGS["H6"]),
         "6-Planet-H with f and i eccentric: does the fit improve enough to justify e > 0?", eccentric=("f", "i")),
+    Run("test_injectH6_22.56", "test", _x(CONFIGS["H6"]),
+        "6-Planet-H + K = 2.3 m/s planet injected AT P_rot = 22.56 d, with f in the model: is x recovered "
+        "while f keeps its K?", injection=(22.56, K_INJ, T0_INJ)),
+    Run("test_injectH6_27.0", "test", _x(CONFIGS["H6"]),
+        "control: 6-Planet-H + the same injection at 27.0 d, away from P_rot", injection=(27.0, K_INJ, T0_INJ)),
+    Run("test_injectH6_22.56_phase2", "test", _x(CONFIGS["H6"]),
+        "test_injectH6_22.56 with the injection a quarter orbit later: does recovery depend on phase?",
+        injection=(22.56, K_INJ, T0_INJ + 22.56 / 4)),
 ]
 RUNS_BY_ID = {r.id: r for r in RUNS}
 assert len(RUNS_BY_ID) == len(RUNS)

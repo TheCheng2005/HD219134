@@ -11,7 +11,7 @@ One command does everything:
 python run_suite.py
 ```
 
-It checks the setup, then works through 14 runs, a few at a time.
+It checks the setup, then works through 17 runs, a few at a time.
 After every run it updates `results/summary/SUMMARY.md`. Finished runs are skipped and
 unfinished or failed ones are redone, so after a crash, reboot or Ctrl-C, just run the same
 command again.
@@ -169,6 +169,13 @@ Activity signals change as spots evolve and as the magnetic cycle progresses.
   curve is fitted in full in both. f and i should come back with consistent K and period. Their
   ln L is not comparable with the other runs (fewer RVs), so they appear only in the planet table.
 
+The first two injections fit b c d h + x, so f's real 22.79-d signal sat unmodelled right next to
+the injected one. Three more repeat them with 6-Planet-H + x, so f and i are in the model:
+- `test_injectH6_22.56` and `test_injectH6_27.0`: the same injections (K = 2.3 m/s, no added
+  noise, circular). x should come back near 2.3 m/s and f should stay near 2.2 m/s.
+- `test_injectH6_22.56_phase2`: the 22.56-d injection a quarter orbit later, since a single
+  injection can line up with the noise or with f by chance.
+
 ### Problem 7: no direct test of a single planet
 
 The published configurations change several planets at once. For example, 4-Planet-G adds f
@@ -304,7 +311,7 @@ Each run samples 4 chains × (1500 tuning + 1500 kept) iterations on 4 cores. On
 Mac the converged 4-planet model took 12 h; the published 5- and 6-planet models took 35–37 h,
 because the sampler hit its step limit on almost every iteration; the new priors should bring the
 extended models closer to the 4-planet case. With 16 physical cores (4 runs at once) expect roughly
-2–3 days for all 14 runs; with 8 (`--jobs 2`), about 4–5 days. The five reported configurations run
+2–3 days for all 17 runs; with 8 (`--jobs 2`), about 4–5 days. The five reported configurations run
 first. Measured on the Windows work laptop (Intel Core Ultra 5, 16 GB, 3 runs at once): 26–32 h
 per run, the first ~500 tuning iterations taking most of it.
 
@@ -328,6 +335,9 @@ Planets: b, c (transiting), d, h (adopted); f, g, i (disputed); x (synthetic, in
 | `test_H6_early` | test | 6-Planet-H fitted to the RVs before BJD 2457000 only (1178 RVs, all five instruments) |
 | `test_H6_late` | test | 6-Planet-H fitted to the RVs from BJD 2457000 on (846 RVs; Hamilton has none and is dropped) |
 | `test_H6_ecc` | test | 6-Planet-H with f and i eccentric (k = 60): does e > 0 improve ln L-hat enough to pay for 4 parameters? |
+| `test_injectH6_22.56` | test | 6-Planet-H + x injected at 22.56 d: x recovered while f keeps its K? |
+| `test_injectH6_27.0` | test | 6-Planet-H + x injected at 27 d (control) |
+| `test_injectH6_22.56_phase2` | test | as `test_injectH6_22.56`, injection a quarter orbit later |
 
 The `main` runs are the paper's Table 6 configurations; `test` runs are internal and not reported.
 
