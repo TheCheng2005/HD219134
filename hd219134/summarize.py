@@ -5,11 +5,10 @@ Safe to run at any time; runs that have not finished are listed as pending.
 import csv
 import json
 
-from .runs import RUNS
+from .runs import all_runs
 
 CONVERGED = dict(rhat=1.01, ess=400)
-NAMES = {"main_M4": "4-Planet-M", "main_G4": "4-Planet-G", "main_P5": "5-Planet",
-         "main_V6": "6-Planet-V", "main_H6": "6-Planet-H"}
+REF = "main_H6"   # the adopted model; dBIC and d ln L-hat are relative to it
 
 
 def status(base, run):
@@ -41,21 +40,22 @@ def table(header, rows):
 def summarize(base):
     out = base / "summary"
     out.mkdir(parents=True, exist_ok=True)
+    runs = all_runs(base)
     metrics = {r.id: json.loads((base / r.id / "metrics.json").read_text(encoding="utf-8"))
-               for r in RUNS if status(base, r) == "done"}
+               for r in runs if status(base, r) == "done"}
     md = ["# HD 219134 run suite: summary", "",
-          f"{len(metrics)} of {len(RUNS)} runs finished. Regenerated after every run; "
+          f"{len(metrics)} of {len(runs)} runs finished. Regenerated after every run; "
           "see README for how each number is defined.", ""]
 
     # 1. status
     md += ["## Status", "", table(
         ["run", "group", "status", "hours", "description"],
         [[r.id, r.group, status(base, r), fmt(metrics[r.id]["hours_total"], 1) if r.id in metrics else "", r.note]
-         for r in RUNS]), ""]
+         for r in runs]), ""]
 
     # 2. convergence
     rows = []
-    for r in RUNS:
+    for r in runs:
         if r.id in metrics:
             c = metrics[r.id]["convergence"]
             rows.append([r.id, fmt(c["rhat_core"], 3), f"{c['ess_core']:.0f}", fmt(c["rhat_max"], 3), c["divergences"],
@@ -71,15 +71,15 @@ def summarize(base):
                   "converged", "P_rot per chain"], rows), ""]
 
     # 3. model comparison (real data only)
-    ref = metrics.get("main_M4")
+    ref = metrics.get(REF)
     comp = []
-    for r in RUNS:
+    for r in runs:
         m = metrics.get(r.id)
         if m is None or r.injection or r.rv_window:
             continue
         dll = m["ll_hat"] - ref["ll_hat"] if ref else None
         dbic = m["bic"] - ref["bic"] if ref else None
-        comp.append(dict(run=r.id, model=NAMES.get(r.id, r.id), planets=" ".join(r.planets),
+        comp.append(dict(run=r.id, group=r.group, model=r.name, planets=" ".join(r.planets),
                          circular=" ".join(r.circular), k=m["k"],
                          ll_hat=m["ll_hat"], ll_median=m["ll_median"], d_ll_hat=dll, d_bic=dbic,
                          dic=m["dic"], d_dic=m["dic"] - ref["dic"] if ref else None,
@@ -89,11 +89,10 @@ def summarize(base):
             w = csv.DictWriter(f, fieldnames=list(comp[0]))
             w.writeheader()
             w.writerows(comp)
-    md += ["## Model comparison (relative to main_M4)", "",
-           "ln L-hat is the best fit inside the posterior's support. Negative dBIC favours the run over "
-           "main_M4. The main_* rows are the paper's Table 6; test_* rows are internal checks. The *_broadProt "
-           "rows have a different P_rot prior: compare them with each other, not with main_M4. Split-data runs "
-           "(test_H6_early, test_H6_late) fit fewer RVs and are left out; see the planet table.", "",
+    md += [f"## Model comparison (relative to {REF})", "",
+           f"ln L-hat is the best fit inside the posterior's support. Negative dBIC favours the run over {REF}. "
+           "The main runs are the paper's Table 3. The *_broadProt rows have a different P_rot prior: compare "
+           "them with each other. Injection runs (different RVs) and split-data runs (fewer RVs) are left out.", "",
            table(["run", "planets", "circular", "k", "ln L-hat", "d ln L-hat", "dBIC", "median ln L", "dDIC",
                   "converged"],
                  [[c["run"], c["planets"], c["circular"], c["k"], fmt(c["ll_hat"]), fmt(c["d_ll_hat"]),
@@ -102,7 +101,7 @@ def summarize(base):
 
     # 4. disputed and synthetic planets
     rows = []
-    for r in RUNS:
+    for r in runs:
         m = metrics.get(r.id)
         if m is None:
             continue
@@ -120,7 +119,7 @@ def summarize(base):
 
     # 5. injection-recovery
     rows = []
-    for r in RUNS:
+    for r in runs:
         m = metrics.get(r.id)
         if m is None or "x" not in r.planets:
             continue
@@ -137,7 +136,7 @@ def summarize(base):
                   "P_rot at best fit"], rows), ""]
 
     # 6. LaTeX for the paper configurations
-    paper = [c for c in comp if c["run"].startswith("main_")]
+    paper = [c for c in comp if c["group"] == "main"]
     if paper:
         tex = [r"\begin{tabular}{llrrr}", r"\hline",
                r"Model & Planets & $k$ & $\Delta\ln\hat{L}$ & $\Delta$BIC \\", r"\hline"]

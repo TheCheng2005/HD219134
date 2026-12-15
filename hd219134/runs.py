@@ -1,16 +1,19 @@
 """Every run in the suite, in the order they are started.
 
 Groups
-  main   the five configurations reported in the paper
-  test   internal checks that guide the wording, not reported: the adopted model plus one
-         disputed planet, injection-recovery at and away from the rotation period, the
-         adopted and 6-planet models with a broad P_rot prior, and 6-Planet-H fitted to each half
-         of the RVs and with f and i eccentric
+  main   the seven planet configurations compared in the paper (Table 3)
+  test   the robustness checks of planets f and i (paper Section 5): 6-Planet-H with a planet
+         injected at and away from the rotation period, a broad P_rot prior, each half of the
+         RVs, and f and i eccentric
 
 All runs: K ~ U(0, 20) m/s for every planet; f, g, i (and the injected planet x) on circular
 orbits except in test_H6_ecc; P_rot ~ N(22.56, 0.29) d except in the broad-P_rot tests.
+
+Injection runs are made by inject(P): `python run_suite.py --inject 30` fits 6-Planet-H plus a
+2.3 m/s planet injected at 30 d, in results/inject_30d/.
 """
 import pathlib
+import re
 import zlib
 from dataclasses import dataclass
 
@@ -24,7 +27,7 @@ SAMPLING = dict(chains=4, tune=1500, draws=1500, target_accept=0.98)
 QUICK_SAMPLING = dict(chains=2, tune=10, draws=10, target_accept=0.9)
 
 INIT_FILE = pathlib.Path(__file__).resolve().parent.parent / "data" / "init" / "m4_paper_posterior_draws.npz"
-K_INJ = 2.3                     # m/s, about the K reported for planet f
+K_INJ = 2.3                     # m/s, about the K of planet f
 T0_INJ = 2457000.0              # BJD, inside the dense HARPS-N/APF coverage
 BROAD_PROT = ("uniform", 10.0, 60.0)
 # One chain each: the TESS period, planet f's period, the ~41-d period of the draft's Table 9
@@ -53,6 +56,11 @@ class Run:
         return tuple(p for p in self.planets if (p in DISPUTED or p == "x") and p not in self.eccentric)
 
     @property
+    def name(self):
+        """The paper's name for a main run (e.g. 6-Planet-H), else the id."""
+        return self.note.split(":")[0] if self.group == "main" else self.id
+
+    @property
     def seed(self):
         return zlib.crc32(self.id.encode())
 
@@ -63,50 +71,58 @@ class Run:
         return PLANETS
 
 
-def _x(planets):
-    """Insert the synthetic planet 'x' after c (both test periods lie between c and d)."""
-    i = planets.index("c") + 1
-    return tuple(planets[:i]) + ("x",) + tuple(planets[i:])
+def inject(P, phase=0.0):
+    """6-Planet-H plus a circular planet x with K = K_INJ injected into the RVs at period P [d].
+    phase shifts the injected conjunction from T0_INJ by that fraction of an orbit."""
+    run_id = f"inject_{P:g}d" + (f"_phase{phase:g}" if phase else "")
+    note = f"6-Planet-H + K = {K_INJ} m/s planet injected at {P:g} d" + (f", {phase:g} orbit later" if phase else "")
+    planets = ("b", "c", "x") + tuple(CONFIGS["H6"][2:])  # x after the transiting planets
+    return Run(run_id, "test", planets, note, injection=(P, K_INJ, T0_INJ + phase * P))
 
 
-M4 = CONFIGS["M4"]
 RUNS = [
-    Run("main_M4", "main", tuple(M4), "4-Planet-M: b c d h (adopted)"),
-    Run("main_H6", "main", tuple(CONFIGS["H6"]), "6-Planet-H: b c f d i h"),
-    Run("main_G4", "main", tuple(CONFIGS["G4"]), "4-Planet-G: b c f d"),
-    Run("main_P5", "main", tuple(CONFIGS["P5"]), "5-Planet: b c d i h"),
-    Run("main_V6", "main", tuple(CONFIGS["V6"]), "6-Planet-V: b c f d g h"),
-    Run("test_M4+f", "test", tuple(CONFIGS["M4+f"]), "b c d h + f: does f alone improve the fit?"),
-    Run("test_inject_22.56", "test", _x(M4), "K = 2.3 m/s planet injected AT P_rot = 22.56 d: does the GP absorb it?",
-        injection=(22.56, K_INJ, T0_INJ)),
-    Run("test_M4+g", "test", tuple(CONFIGS["M4+g"]), "b c d h + g: does g alone improve the fit?"),
-    Run("test_inject_27.0", "test", _x(M4), "control: the same injection at 27.0 d, away from P_rot",
-        injection=(27.0, K_INJ, T0_INJ)),
+    # The seven configurations of Table 3; ids keep the names their result folders were made with
+    Run("main_H6", "main", tuple(CONFIGS["H6"]), "6-Planet-H: b c f d i h (Harada et al. 2025), adopted"),
+    Run("main_V6", "main", tuple(CONFIGS["V6"]), "6-Planet-V: b c f d g h (Vogt et al. 2015)"),
+    Run("test_M4+f", "main", tuple(CONFIGS["M4+f"]), "5-Planet-1: b c f d h"),
+    Run("main_P5", "main", tuple(CONFIGS["P5"]), "5-Planet-2: b c d i h"),
+    Run("test_M4+g", "main", tuple(CONFIGS["M4+g"]), "5-Planet-3: b c d g h"),
+    Run("main_M4", "main", tuple(CONFIGS["M4"]), "4-Planet-M: b c d h (Motalebi et al. 2015)"),
+    Run("main_G4", "main", tuple(CONFIGS["G4"]), "4-Planet-G: b c f d (Gillon et al. 2017)"),
+    # Robustness of f and i
+    inject(22.56),                # at the rotation period: does the GP absorb the planet?
+    inject(22.56, phase=0.25),    # the same, a quarter orbit later: does recovery depend on phase?
+    inject(27.0),                 # control, away from the rotation period
     Run("test_H6_broadProt", "test", tuple(CONFIGS["H6"]),
-        "6-Planet-H with P_rot ~ U(10, 60) d, chains started at 22.56/22.79/41.2/45.6 d: does f survive "
-        "when the GP can move onto it?", prot_prior=BROAD_PROT, prot_starts=BROAD_PROT_STARTS),
-    Run("test_M4_broadProt", "test", tuple(M4),
+        "6-Planet-H with P_rot ~ U(10, 60) d: does f survive when the GP can move onto it?",
+        prot_prior=BROAD_PROT, prot_starts=BROAD_PROT_STARTS),
+    Run("test_M4_broadProt", "test", tuple(CONFIGS["M4"]),
         "4-Planet-M with the same broad P_rot prior; compare with test_H6_broadProt, not with main_M4",
         prot_prior=BROAD_PROT, prot_starts=BROAD_PROT_STARTS),
-    Run("test_H6_early", "test", tuple(CONFIGS["H6"]),
-        "6-Planet-H fitted to the RVs before BJD 2457000 only: same f and i as in the late half?",
+    Run("test_H6_early", "test", tuple(CONFIGS["H6"]), "6-Planet-H fitted to the RVs before BJD 2457000 only",
         rv_window=(2440000.0, RV_SPLIT)),
-    Run("test_H6_late", "test", tuple(CONFIGS["H6"]),
-        "6-Planet-H fitted to the RVs from BJD 2457000 on only: same f and i as in the early half?",
+    Run("test_H6_late", "test", tuple(CONFIGS["H6"]), "6-Planet-H fitted to the RVs from BJD 2457000 on only",
         rv_window=(RV_SPLIT, 2470000.0)),
-    Run("test_H6_ecc", "test", tuple(CONFIGS["H6"]),
-        "6-Planet-H with f and i eccentric: does the fit improve enough to justify e > 0?", eccentric=("f", "i")),
-    Run("test_injectH6_22.56", "test", _x(CONFIGS["H6"]),
-        "6-Planet-H + K = 2.3 m/s planet injected AT P_rot = 22.56 d, with f in the model: is x recovered "
-        "while f keeps its K?", injection=(22.56, K_INJ, T0_INJ)),
-    Run("test_injectH6_27.0", "test", _x(CONFIGS["H6"]),
-        "control: 6-Planet-H + the same injection at 27.0 d, away from P_rot", injection=(27.0, K_INJ, T0_INJ)),
-    Run("test_injectH6_22.56_phase2", "test", _x(CONFIGS["H6"]),
-        "test_injectH6_22.56 with the injection a quarter orbit later: does recovery depend on phase?",
-        injection=(22.56, K_INJ, T0_INJ + 22.56 / 4)),
+    Run("test_H6_ecc", "test", tuple(CONFIGS["H6"]), "6-Planet-H with f and i eccentric", eccentric=("f", "i")),
 ]
 RUNS_BY_ID = {r.id: r for r in RUNS}
 assert len(RUNS_BY_ID) == len(RUNS)
+
+
+def get_run(run_id):
+    """The run with this id: one of RUNS, or an injection at any period, e.g. inject_30d."""
+    if run_id in RUNS_BY_ID:
+        return RUNS_BY_ID[run_id]
+    m = re.fullmatch(r"inject_([\d.]+)d(?:_phase([\d.]+))?", run_id)
+    if not m:
+        raise KeyError(f"unknown run id {run_id!r} (see python run_suite.py --list)")
+    return inject(float(m[1]), float(m[2] or 0))
+
+
+def all_runs(base):
+    """RUNS plus any other injection runs that have a folder in base."""
+    extra = [d.name for d in sorted(base.glob("inject_*")) if d.name not in RUNS_BY_ID]
+    return RUNS + [get_run(i) for i in extra]
 
 
 def prepare_data(run, data):

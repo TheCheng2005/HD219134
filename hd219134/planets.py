@@ -27,16 +27,15 @@ TRANSITING = {
 # Planets whose existence is disputed in the literature
 DISPUTED = ("f", "g", "i")
 
-# Published configurations (Table 6 of the draft)
+# The seven configurations of the paper's Table 3
 CONFIGS = {
-    "M4": ["b", "c", "d", "h"],            # Motalebi et al. 2015 (adopted)
-    "G4": ["b", "c", "f", "d"],            # Gillon et al. 2017
-    "P5": ["b", "c", "d", "i", "h"],       # 5-Planet
-    "V6": ["b", "c", "f", "d", "g", "h"],  # Vogt et al. 2015
-    "H6": ["b", "c", "f", "d", "i", "h"],  # Harada et al. 2025
-    # Internal tests: the adopted model plus a single disputed planet
-    "M4+f": ["b", "c", "f", "d", "h"],
-    "M4+g": ["b", "c", "d", "g", "h"],
+    "H6": ["b", "c", "f", "d", "i", "h"],  # 6-Planet-H, Harada et al. 2025 (adopted)
+    "V6": ["b", "c", "f", "d", "g", "h"],  # 6-Planet-V, Vogt et al. 2015
+    "M4+f": ["b", "c", "f", "d", "h"],     # 5-Planet-1
+    "P5": ["b", "c", "d", "i", "h"],       # 5-Planet-2
+    "M4+g": ["b", "c", "d", "g", "h"],     # 5-Planet-3
+    "M4": ["b", "c", "d", "h"],            # 4-Planet-M, Motalebi et al. 2015
+    "G4": ["b", "c", "f", "d"],            # 4-Planet-G, Gillon et al. 2017
 }
 
 

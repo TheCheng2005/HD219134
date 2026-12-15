@@ -63,11 +63,11 @@ def main(run_id, quick=False):
     from .data import load_data
     from .metrics import analyze
     from .model import build_model
-    from .runs import QUICK_SAMPLING, RUNS_BY_ID, SAMPLING, chain_initvals, prepare_data
+    from .runs import QUICK_SAMPLING, SAMPLING, chain_initvals, get_run, prepare_data
 
     warnings.filterwarnings("ignore", category=FutureWarning)
     warnings.filterwarnings("ignore", category=RuntimeWarning, module="arviz")  # R-hat of constant parameters
-    run = RUNS_BY_ID[run_id]
+    run = get_run(run_id)
     cfg = QUICK_SAMPLING if quick else SAMPLING
     out = results_dir(quick) / run_id
     out.mkdir(parents=True, exist_ok=True)

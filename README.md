@@ -1,9 +1,14 @@
 # HD 219134 run suite
 
 Joint TESS + radial-velocity modeling of HD 219134 with `exoplanet`, PyMC and a celerite2
-rotation GP (Elliott et al., in prep.). This repository reruns the five planet configurations the
-paper reports, plus four internal checks on the disputed planets f, g and i, unattended, on one
-machine.
+rotation GP (Elliott et al., in prep.). This repository fits the seven planet configurations the
+paper compares, and the robustness checks on the disputed planets f and i, unattended, on one
+machine. `analysis/` turns the finished runs into every number, table and figure in the paper.
+
+**Result.** 6-Planet-H (b, c, f, d, i, h) has the highest likelihood and the lowest BIC; the next
+best configuration (without i) is worse by ΔBIC = 18.6, and 4-Planet-M (b, c, d, h) by 78.1. Planet
+f (P = 22.79 d, K = 2.22 ± 0.20 m/s) is supported, i (P = 193.9 d, K = 1.45 ± 0.19 m/s) is a strong
+candidate, and there is no evidence for g.
 
 One command does everything:
 
@@ -11,7 +16,7 @@ One command does everything:
 python run_suite.py
 ```
 
-It checks the setup, then works through 17 runs, a few at a time.
+It checks the setup, then works through 15 runs, a few at a time.
 After every run it updates `results/summary/SUMMARY.md`. Finished runs are skipped and
 unfinished or failed ones are redone, so after a crash, reboot or Ctrl-C, just run the same
 command again.
@@ -20,10 +25,10 @@ command again.
 
 ## 1. Why this suite exists: problems in the September analysis
 
-The September draft compared five planet configurations and concluded that the adopted model
+The September draft compared five planet configurations and concluded that the 4-planet model
 (b, c, d, h) is preferred and that f, g and i are stellar activity. Checking the saved traces
 turned up the problems below. Most of them are about **how the models were compared**; the
-adopted 4-planet fit itself converged and holds up.
+4-planet fit itself converged and holds up. With them fixed, 6-Planet-H is preferred (see Result above).
 
 | # | Problem | Consequence | What the suite does |
 |---|---|---|---|
@@ -33,7 +38,7 @@ adopted 4-planet fit itself converged and holds up.
 | 4 | The 5- and 6-planet runs never converged | their medians and uncertainties describe no real solution | better starting points, better parameterization, automatic diagnostics |
 | 5 | Log-mass priors centered on published masses | "no planet" is never allowed; the RVs count twice; causes problem 4 | K ~ U(0, 20) m/s for every planet; f, g, i circular |
 | 6 | Planet f sits at the rotation period | "the GP explains f" is expected whether or not f is real | injection of a planet at P_rot, with a control |
-| 7 | No direct test of single planets | a ΔBIC can't be pinned on one planet | internal runs b c d h + f, b c d h + g |
+| 7 | No direct test of single planets | a ΔBIC can't be pinned on one planet | b c d h + f, + i, + g (5-Planet-1, -2, -3) |
 | 8 | Five copied scripts drifted apart | runs differ in ways the paper doesn't say | one model builder, verified |
 | 9 | The MAP starting point wasn't a best fit | poor starts for the sampler | chains start from the converged 4-planet posterior |
 
@@ -149,14 +154,20 @@ out **whether or not f is real**. And by problem 3, P_rot is fixed by its prior 
 measured. When the GP was moved to ~41 d (the draft's Table 9 runs), f came back at 22.80 d with
 K ≈ 2.1–2.4 m/s.
 
-*Suite:* two internal runs test this directly:
-- `test_inject_22.56`: a synthetic K = 2.3 m/s planet is added to the RVs *at* 22.56 d and fitted
-  with the GP at P_rot. If the GP swallows it, these fits cannot decide whether f is a planet.
-- `test_inject_27.0`: the same injection at 27 d, away from P_rot, as a control that should be
-  recovered.
+*Suite:* injection-recovery tests this directly. `inject(P)` in `hd219134/runs.py` adds a synthetic
+circular K = 2.3 m/s planet x (about f's K) to the RVs at period P and fits 6-Planet-H + x, so f and i
+are in the model and f's real 22.79-d signal is not left unmodelled next to the injected one. x should
+come back near 2.3 m/s and f should stay near 2.2 m/s.
+- `inject_22.56d`: injected *at* P_rot. If the GP swallows it, these fits cannot decide whether f is
+  a planet.
+- `inject_22.56d_phase0.25`: the same a quarter orbit later, since a single injection can line up
+  with the noise or with f by chance.
+- `inject_27d`: the same injection at 27 d, away from P_rot, as a control.
 
-Two more internal runs free P_rot, so the GP can move onto f if that fits better:
-- `test_H6_broadProt` and `test_M4_broadProt`: the 6-Planet-H and adopted models with
+Any other period is one command: `python run_suite.py --inject 30` runs `inject_30d`.
+
+Two more runs free P_rot, so the GP can move onto f if that fits better:
+- `test_H6_broadProt` and `test_M4_broadProt`: the 6-Planet-H and 4-Planet-M models with
   P_rot ~ U(10, 60) d. The four chains start at P_rot = 22.56 (TESS), 22.79 (planet f), 41.2 (the
   draft's Table 9 runs) and 45.6 d (twice f's period; RotationTerm also has power at P_rot / 2).
   If f is activity, the GP should take over its signal and the two runs' ΔBIC should shrink
@@ -169,21 +180,13 @@ Activity signals change as spots evolve and as the magnetic cycle progresses.
   curve is fitted in full in both. f and i should come back with consistent K and period. Their
   ln L is not comparable with the other runs (fewer RVs), so they appear only in the planet table.
 
-The first two injections fit b c d h + x, so f's real 22.79-d signal sat unmodelled right next to
-the injected one. Three more repeat them with 6-Planet-H + x, so f and i are in the model:
-- `test_injectH6_22.56` and `test_injectH6_27.0`: the same injections (K = 2.3 m/s, no added
-  noise, circular). x should come back near 2.3 m/s and f should stay near 2.2 m/s.
-- `test_injectH6_22.56_phase2`: the 22.56-d injection a quarter orbit later, since a single
-  injection can line up with the noise or with f by chance.
-
 ### Problem 7: no direct test of a single planet
 
 The published configurations change several planets at once. For example, 4-Planet-G adds f
 **and** drops h, so its poor BIC mostly measures losing h, not anything about f.
 
-*Suite:* `test_M4+f` and `test_M4+g` add exactly one disputed planet to the adopted model.
-These are the comparisons that actually test f and g. They guide the paper's wording but are not
-reported.
+*Suite:* 5-Planet-1, 5-Planet-2 and 5-Planet-3 add exactly one disputed planet (f, i or g) to
+b c d h. These are the comparisons that actually test each planet.
 
 ### Problem 8: five copied scripts drifted apart
 
@@ -255,8 +258,9 @@ python run_suite.py
 |---|---|
 | `python run_suite.py` | run everything not yet finished, including runs that failed before |
 | `python run_suite.py --list` | status of every run (done / running / pending / FAILED) |
-| `python run_suite.py --group main` | only the five reported configurations (`test` = internal checks) |
+| `python run_suite.py --group main` | only the paper's seven configurations (`test` = robustness checks) |
 | `python run_suite.py --only main_M4,test_M4+f` | only some runs |
+| `python run_suite.py --inject 30` | 6-Planet-H + a 2.3 m/s planet injected at 30 d (any period; several as `30,35`) |
 | `python run_suite.py --jobs 2` | runs at once (default: logical processors ÷ 4; see below) |
 | `python run_suite.py --skip-failed` | leave runs that failed before alone |
 | `python run_suite.py --summary` | just rebuild `results/summary/` |
@@ -311,35 +315,35 @@ Each run samples 4 chains × (1500 tuning + 1500 kept) iterations on 4 cores. On
 Mac the converged 4-planet model took 12 h; the published 5- and 6-planet models took 35–37 h,
 because the sampler hit its step limit on almost every iteration; the new priors should bring the
 extended models closer to the 4-planet case. With 16 physical cores (4 runs at once) expect roughly
-2–3 days for all 17 runs; with 8 (`--jobs 2`), about 4–5 days. The five reported configurations run
+2–3 days for all 15 runs; with 8 (`--jobs 2`), about 4–5 days. The seven configurations run
 first. Measured on the Windows work laptop (Intel Core Ultra 5, 16 GB, 3 runs at once): 26–32 h
 per run, the first ~500 tuning iterations taking most of it.
 
 ## 5. The runs
 
-Planets: b, c (transiting), d, h (adopted); f, g, i (disputed); x (synthetic, injected).
+Planets: b, c (transiting), d, h (undisputed); f, g, i (disputed); x (synthetic, injected).
+Some ids predate the paper's names (e.g. `test_M4+f` is 5-Planet-1); they are kept because the
+finished result folders carry them.
 
 | Run | Group | What it is |
 |---|---|---|
-| `main_M4` | main | 4-Planet-M: b c d h, the adopted model |
-| `main_H6` | main | 6-Planet-H: b c f d i h (Harada et al. 2025) |
-| `main_G4` | main | 4-Planet-G: b c f d (Gillon et al. 2017) |
-| `main_P5` | main | 5-Planet: b c d i h |
+| `main_H6` | main | 6-Planet-H: b c f d i h (Harada et al. 2025), adopted |
 | `main_V6` | main | 6-Planet-V: b c f d g h (Vogt et al. 2015) |
-| `test_M4+f` | test | b c d h + f: does f alone improve the fit? |
-| `test_inject_22.56` | test | K = 2.3 m/s planet injected **at** P_rot. If it is not recovered, the GP absorbs real planets at the rotation period, and "f is activity" cannot be concluded from these fits. |
-| `test_M4+g` | test | b c d h + g: does g alone improve the fit? |
-| `test_inject_27.0` | test | the same injection at 27 d, away from P_rot; should be recovered |
+| `test_M4+f` | main | 5-Planet-1: b c f d h |
+| `main_P5` | main | 5-Planet-2: b c d i h |
+| `test_M4+g` | main | 5-Planet-3: b c d g h |
+| `main_M4` | main | 4-Planet-M: b c d h (Motalebi et al. 2015) |
+| `main_G4` | main | 4-Planet-G: b c f d (Gillon et al. 2017) |
+| `inject_22.56d` | test | 6-Planet-H + x injected **at** P_rot: is x recovered while f keeps its K? |
+| `inject_22.56d_phase0.25` | test | the same, a quarter orbit later |
+| `inject_27d` | test | the same at 27 d, away from P_rot (control) |
 | `test_H6_broadProt` | test | 6-Planet-H with P_rot ~ U(10, 60) d, chains started at 22.56, 22.79, 41.2 and 45.6 d: does f survive when the GP can move onto it? |
 | `test_M4_broadProt` | test | 4-Planet-M with the same prior and starts; compare with `test_H6_broadProt` |
 | `test_H6_early` | test | 6-Planet-H fitted to the RVs before BJD 2457000 only (1178 RVs, all five instruments) |
 | `test_H6_late` | test | 6-Planet-H fitted to the RVs from BJD 2457000 on (846 RVs; Hamilton has none and is dropped) |
 | `test_H6_ecc` | test | 6-Planet-H with f and i eccentric (k = 60): does e > 0 improve ln L-hat enough to pay for 4 parameters? |
-| `test_injectH6_22.56` | test | 6-Planet-H + x injected at 22.56 d: x recovered while f keeps its K? |
-| `test_injectH6_27.0` | test | 6-Planet-H + x injected at 27 d (control) |
-| `test_injectH6_22.56_phase2` | test | as `test_injectH6_22.56`, injection a quarter orbit later |
 
-The `main` runs are the paper's Table 6 configurations; `test` runs are internal and not reported.
+The `main` runs are the paper's Table 3; the `test` runs are its robustness subsection (Section 5).
 
 **Model settings (all runs).** These differ from the September draft, and §5 should describe them:
 - every planet: K ~ U(0, 20) m/s, masses derived from K (problem 5);
@@ -363,7 +367,7 @@ See problems 2 and 3 above for why these definitions were chosen.
   model, so without priors the optimizer sends P_rot to thousands of days, and the GP then
   absorbs planets.
 - **BIC** = k ln n − 2 ln L̂, with k the number of free parameters and n = 81,886 data points.
-  The table reports ΔBIC relative to `main_M4`; negative favours the other model.
+  The summary reports ΔBIC relative to `main_H6`; negative favours the other model.
 - **median ln L**: shown for reference only. It sits below ln L̂ by an amount that grows with k
   even for perfect runs, and for unconverged runs it mostly reflects where the chains got stuck.
 - **DIC** = D̄ + p_D with D = −2 ln L.
@@ -386,6 +390,9 @@ hd219134/run_one.py       samples and analyzes one run
 hd219134/metrics.py       ln L, ln L-hat, BIC, DIC, convergence, planet tables
 hd219134/summarize.py     results/summary/ (SUMMARY.md, model_comparison.csv, LaTeX table)
 tests/check_setup.py      setup and reproducibility check
+analysis/paper_numbers.py every number the paper quotes from the runs, as LaTeX rows (Table 3, Table 6,
+                          Appendix C) and plain text (convergence, robustness subsection)
+analysis/figures.py       the paper's figures, drawn at a run's best fit, into figures/<run>/
 data/                     TESS SPOC light curves (5 sectors), RVs from 5 instruments, starting draws
 ```
 

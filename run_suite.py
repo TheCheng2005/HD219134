@@ -3,7 +3,9 @@
     python run_suite.py                 check the setup, then run every unfinished or failed run
     python run_suite.py --list          show runs and their status
     python run_suite.py --only main_M4,test_M4+f
-    python run_suite.py --group main    (main = the paper's five configurations, test = internal checks)
+    python run_suite.py --group main    (main = the paper's seven configurations, test = robustness checks)
+    python run_suite.py --inject 30     6-Planet-H + a 2.3 m/s planet injected at 30 d (any period;
+                                        several as --inject 30,35)
     python run_suite.py --jobs 2        runs at once (default: CPU cores // 4)
     python run_suite.py --skip-failed   leave runs that failed before alone
     python run_suite.py --quick         tiny end-to-end test of the pipeline (results_quick/)
@@ -40,6 +42,7 @@ def main():
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--only", default="")
     ap.add_argument("--group", default="")
+    ap.add_argument("--inject", default="")
     ap.add_argument("--jobs", type=int, default=0)
     ap.add_argument("--skip-failed", action="store_true")
     ap.add_argument("--quick", action="store_true")
@@ -47,24 +50,24 @@ def main():
     ap.add_argument("--skip-check", action="store_true")
     args = ap.parse_args()
 
-    from hd219134.runs import QUICK_SAMPLING, RUNS, SAMPLING
+    from hd219134.runs import QUICK_SAMPLING, SAMPLING, all_runs, get_run, inject
     from hd219134.summarize import status, summarize
 
     base = results_dir(args.quick)
     base.mkdir(exist_ok=True)
-    runs = RUNS
-    if args.only:
-        wanted = args.only.split(",")
-        unknown = set(wanted) - {r.id for r in RUNS}
-        if unknown:
-            sys.exit(f"unknown run ids: {sorted(unknown)}  (see --list)")
-        runs = [r for r in RUNS if r.id in wanted]
+    runs = all_runs(base)
+    if args.only or args.inject:
+        try:
+            runs = [get_run(i) for i in args.only.split(",") if i]
+        except KeyError as e:
+            sys.exit(e.args[0])
+        runs += [inject(float(P)) for P in args.inject.split(",") if P]
     if args.group:
         runs = [r for r in runs if r.group in args.group.split(",")]
 
     if args.list:
         for r in runs:
-            print(f"{status(base, r):8s} {r.id:18s} {r.group:7s} {r.note}")
+            print(f"{status(base, r):8s} {r.id:24s} {r.group:5s} {r.note}")
         return
     if args.summary:
         print(summarize(base))
