@@ -1,5 +1,5 @@
 results/
 results_quick/
-figures/
+paper/
 __pycache__/
 *.pyc

@@ -16,8 +16,7 @@ dependencies:
   - h5netcdf
   - matplotlib
   - pandas
-  - corner               # analysis/figures.py
-  - openpyxl             # analysis/figures.py (best-fit parameter tables)
+  - corner               # analysis/make_paper.py
   - tqdm
   - setuptools<81        # celerite2 0.3.2 imports pkg_resources, removed in setuptools 81
   - pip
