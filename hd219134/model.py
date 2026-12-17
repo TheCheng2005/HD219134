@@ -2,10 +2,7 @@
 
 Options:
 
-  mass_prior  "uniform_K" (the suite's runs): every planet's RV semi-amplitude K ~ U(0, k_max)
-              m/s; masses are derived. "lognormal": the paper-era log10-mass priors centered
-              on published masses; with circular=() this is exactly the model of the old
-              rv_lc_gp_*.py scripts (log-probability identical to machine precision).
+  k_max       every planet's RV semi-amplitude K ~ U(0, k_max) m/s; masses are derived.
   circular    planets fitted on circular orbits (the suite uses this for f, g, i and the
               injected planet x); the others have free e and omega.
   prot_prior  ("normal", mu, sigma) or ("uniform", lower, upper) for P_rot [d].
@@ -54,14 +51,12 @@ def inject_rv_signal(data, P, K, t0, m_star=0.763, r_star=0.792):
     return dataclasses.replace(data, y_rv=data.y_rv + signal)
 
 
-def build_model(data, planets, catalog=PLANETS, mass_prior="uniform_K", circular=(), prot_prior=TESS_PROT,
+def build_model(data, planets, catalog=PLANETS, circular=(), prot_prior=TESS_PROT,
                 k_max=20.0):
     names = list(planets)
     n = len(names)
     ntransit = sum(p in TRANSITING for p in names)
     assert all(p in TRANSITING for p in names[:ntransit]), "transiting planets must come first"
-    assert mass_prior in ("uniform_K", "lognormal")
-    assert not (circular and mass_prior == "lognormal"), "circular orbits are only set up for uniform_K"
     kep = [i for i, p in enumerate(names) if p not in circular]  # eccentric planets
     cat = [catalog[p] for p in names]
     col = lambda key: np.array([c[key] for c in cat], dtype=float)
@@ -72,7 +67,6 @@ def build_model(data, planets, catalog=PLANETS, mass_prior="uniform_K", circular
 
     log_periods_lit = np.log10(col("P"))
     t0s_mu = col("t0") - X_REF
-    mass_mu = np.log10(col("mass"))
     depths_ppt_lit = np.array([TRANSITING[p]["depth_ppt"] for p in names[:ntransit]])
     impact_p_lit = np.array([TRANSITING[p]["b"] for p in names[:ntransit]])
 
@@ -96,23 +90,16 @@ def build_model(data, planets, catalog=PLANETS, mass_prior="uniform_K", circular
                                initval=log_periods_lit)
         period = pm.Deterministic("period", 10 ** log_period)
 
-        if mass_prior == "lognormal":
-            log_m_pl = pm.Normal("log_m_pl", mu=mass_mu, sigma=col("logM_sigma"), shape=n)
         nk = len(kep)
         secosw = pm.Uniform("secosw", lower=-1.0, upper=1.0, initval=np.sqrt(col("e_init")[kep]), shape=nk)
         sesinw = pm.Uniform("sesinw", lower=-1.0, upper=1.0, initval=[0.01] * nk, shape=nk)
         e_raw = pt.square(secosw) + pt.square(sesinw)
 
-        if mass_prior == "lognormal":  # paper parameterization, kept literally identical
-            m_pl = pm.Deterministic("m_pl", 10 ** log_m_pl)
-            ecc = pm.Deterministic("ecc", pt.clip(e_raw, 0.0, 0.9999))
-            omega = pm.Deterministic("omega", pt.arctan2(sesinw, secosw))
-        else:
-            K_pl = pm.Uniform("K_pl", lower=0.0, upper=k_max, shape=n)
-            zeros = pt.zeros(n)
-            ecc = pm.Deterministic("ecc", pt.set_subtensor(zeros[kep], pt.clip(e_raw, 0.0, 0.9999)))
-            omega = pm.Deterministic("omega", pt.set_subtensor(zeros[kep], pt.arctan2(sesinw, secosw)))
-            m_pl = pm.Deterministic("m_pl", mass_from_K(K_pl, period, m_star, ecc))
+        K_pl = pm.Uniform("K_pl", lower=0.0, upper=k_max, shape=n)
+        zeros = pt.zeros(n)
+        ecc = pm.Deterministic("ecc", pt.set_subtensor(zeros[kep], pt.clip(e_raw, 0.0, 0.9999)))
+        omega = pm.Deterministic("omega", pt.set_subtensor(zeros[kep], pt.arctan2(sesinw, secosw)))
+        m_pl = pm.Deterministic("m_pl", mass_from_K(K_pl, period, m_star, ecc))
         pm.Potential("e_bound", pm.math.log(pt.sigmoid((0.9999 - e_raw) * 500)))
 
         pm.Deterministic("K", K_from_mass(m_pl, period, m_star, ecc))

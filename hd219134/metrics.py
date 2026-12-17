@@ -1,6 +1,6 @@
 """Post-sampling diagnostics and model-comparison statistics.
 
-Definitions (see README, "What the numbers mean"):
+Definitions:
   ln L      log-likelihood of the data (model.datalogp: no priors, no Jacobians; it also contains the
             e < 1 potential, which is below 1e-100 for any e under 0.3)
   ln L-hat  best ln L inside the posterior's support: the best posterior draw, or the

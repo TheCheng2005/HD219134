@@ -36,7 +36,7 @@ def main(write_reference=False):
         name = mod.__name__
         check(mod.__version__ == EXPECTED[name], f"{name} {mod.__version__} (expected {EXPECTED[name]})")
     check(bool(pytensor.config.cxx), f"C compiler for pytensor: '{pytensor.config.cxx}' "
-          "(empty means sampling would be 10-100x slower; see README, Windows setup)")
+          "(empty means sampling would be 10-100x slower; fix with: conda install -c conda-forge \"pytensor=2.31.7\" gxx)")
 
     print("2. Data")
     from hd219134.data import check_files, load_data

@@ -233,7 +233,7 @@ def conjunction(run, planet, epoch=2457000.0):
 
 def robustness():
     """The numbers of the robustness subsection (paper Section 5)."""
-    m = {r: metrics(r) for r in ["main_M4", "main_H6", "main_P5", "test_M4+f", "test_M4+g", "test_H6_ecc",
+    m = {r: metrics(r) for r in ["main_M4", "main_H6", "main_P5", "main_M4+f", "main_M4+g", "test_H6_ecc",
                                  "test_H6_broadProt", "test_M4_broadProt"]}
     K = lambda run, p: draws(run)[0]["K"][:, draws(run)[1].index(p)]
     dll = lambda a, b: m[a]["ll_hat"] - m[b]["ll_hat"]
@@ -242,7 +242,7 @@ def robustness():
     sig = lambda a, b: (np.median(a) - np.median(b)) / np.hypot(hw(a), hw(b))
 
     print("% 1. f and i one at a time, added to 4-Planet-M")
-    for run, p in [("test_M4+f", "f"), ("main_P5", "i"), ("test_M4+g", "g")]:
+    for run, p in [("main_M4+f", "f"), ("main_P5", "i"), ("main_M4+g", "g")]:
         print(f"%    + {p}: d ln L-hat {dll(run, 'main_M4'):+.1f}, dBIC {dbic(run, 'main_M4'):+.1f}, "
               f"K_{p} {pm_(K(run, p))}, 2.5% {np.percentile(K(run, p), 2.5):.2f}")
     print(f"%    6-Planet-H: d ln L-hat {dll('main_H6', 'main_M4'):+.1f}")

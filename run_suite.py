@@ -2,7 +2,7 @@
 
     python run_suite.py                 check the setup, then run every unfinished or failed run
     python run_suite.py --list          show runs and their status
-    python run_suite.py --only main_M4,test_M4+f
+    python run_suite.py --only main_M4,main_M4+f
     python run_suite.py --group main    (main = the paper's seven configurations, test = robustness checks)
     python run_suite.py --inject 30     6-Planet-H + a 2.3 m/s planet injected at 30 d (any period;
                                         several as --inject 30,35)
@@ -14,7 +14,7 @@
 Finished runs are skipped, so after a crash, reboot or Ctrl-C just start it again.
 Interrupted runs restart from the beginning (a run cannot resume mid-sampling).
 Don't run two copies over the same runs: they would write to the same result folders. A second
-copy with --only for runs the first is not doing is fine (see README section 3).
+copy with --only for runs the first is not doing is fine.
 """
 import argparse
 import os

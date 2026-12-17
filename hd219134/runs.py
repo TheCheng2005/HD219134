@@ -36,6 +36,10 @@ BROAD_PROT_STARTS = (22.56, 22.79, 41.2, 45.6)
 # BJD splitting the RVs into halves with ~58% / 42% of the weight (sum of 1/sigma^2); HARPS-N,
 # which dominates the weight (2012.6-2015.9), is on both sides
 RV_SPLIT = 2457000.0
+# Each run's random seed is crc32 of its id. These runs were renamed after they ran, so they keep
+# the seed of their original id.
+SEEDS = {"main_M4+f": 3162505595, "main_M4+g": 3414634989, "inject_22.56d": 513319151,
+         "inject_22.56d_phase0.25": 1386574861, "inject_27d": 3768173030}
 
 
 @dataclass(frozen=True)
@@ -62,7 +66,7 @@ class Run:
 
     @property
     def seed(self):
-        return zlib.crc32(self.id.encode())
+        return SEEDS.get(self.id, zlib.crc32(self.id.encode()))
 
     @property
     def catalog(self):
@@ -81,12 +85,12 @@ def inject(P, phase=0.0):
 
 
 RUNS = [
-    # The seven configurations of Table 3; ids keep the names their result folders were made with
+    # The seven configurations of Table 3
     Run("main_H6", "main", tuple(CONFIGS["H6"]), "6-Planet-H: b c f d i h (Harada et al. 2025), adopted"),
     Run("main_V6", "main", tuple(CONFIGS["V6"]), "6-Planet-V: b c f d g h (Vogt et al. 2015)"),
-    Run("test_M4+f", "main", tuple(CONFIGS["M4+f"]), "5-Planet-1: b c f d h"),
+    Run("main_M4+f", "main", tuple(CONFIGS["M4+f"]), "5-Planet-1: b c f d h"),
     Run("main_P5", "main", tuple(CONFIGS["P5"]), "5-Planet-2: b c d i h"),
-    Run("test_M4+g", "main", tuple(CONFIGS["M4+g"]), "5-Planet-3: b c d g h"),
+    Run("main_M4+g", "main", tuple(CONFIGS["M4+g"]), "5-Planet-3: b c d g h"),
     Run("main_M4", "main", tuple(CONFIGS["M4"]), "4-Planet-M: b c d h (Motalebi et al. 2015)"),
     Run("main_G4", "main", tuple(CONFIGS["G4"]), "4-Planet-G: b c f d (Gillon et al. 2017)"),
     # Robustness of f and i

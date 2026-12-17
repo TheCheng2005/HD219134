@@ -1,4 +1,4 @@
-"""Collect results/<run>/metrics.json into results/summary/ (SUMMARY.md, CSVs, LaTeX).
+"""Collect results/<run>/metrics.json into results/summary/ (SUMMARY.md, model_comparison.csv).
 
 Safe to run at any time; runs that have not finished are listed as pending.
 """
@@ -45,7 +45,7 @@ def summarize(base):
                for r in runs if status(base, r) == "done"}
     md = ["# HD 219134 run suite: summary", "",
           f"{len(metrics)} of {len(runs)} runs finished. Regenerated after every run; "
-          "see README for how each number is defined.", ""]
+          "see hd219134/metrics.py for how each number is defined.", ""]
 
     # 1. status
     md += ["## Status", "", table(
@@ -134,16 +134,6 @@ def summarize(base):
            "injected K.", "",
            table(["run", "P injected", "K injected", "P recovered", "K recovered [68%]", "K 2.5%",
                   "P_rot at best fit"], rows), ""]
-
-    # 6. LaTeX for the paper configurations
-    paper = [c for c in comp if c["group"] == "main"]
-    if paper:
-        tex = [r"\begin{tabular}{llrrr}", r"\hline",
-               r"Model & Planets & $k$ & $\Delta\ln\hat{L}$ & $\Delta$BIC \\", r"\hline"]
-        tex += [f"{c['model']} & {', '.join(c['planets'].split())} & {c['k']} & {c['d_ll_hat']:+.1f} & "
-                f"{c['d_bic']:+.1f} \\\\" for c in paper if c["d_bic"] is not None]
-        tex += [r"\hline", r"\end{tabular}"]
-        (out / "model_comparison_paper.tex").write_text("\n".join(tex) + "\n", encoding="utf-8")
 
     (out / "SUMMARY.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     return out / "SUMMARY.md"
