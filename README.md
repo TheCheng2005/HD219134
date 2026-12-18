@@ -97,4 +97,10 @@ All runs are defined in `hd219134/runs.py`.
 The HARPS-N velocities were provided by M. Gillon by private communication; please do not reuse them
 without permission.
 
-If you use this code, please cite Elliott et al. (in prep.).
+## Citation
+
+If you use this code, please cite Elliott et al. (in prep.) and the software it is built on:
+`exoplanet` (Foreman-Mackey et al. 2021) and its dependencies `celerite2` (Foreman-Mackey et al.
+2017; Foreman-Mackey 2018), `starry` (Luger et al. 2019; Agol et al. 2020), PyMC (Abril-Pla et
+al. 2023), ArviZ (Kumar et al. 2019) and Astropy (Astropy Collaboration 2013, 2018). Inside a
+model, `exoplanet.citations.get_citations_for_model()` prints the BibTeX.

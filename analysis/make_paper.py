@@ -1,19 +1,8 @@
-"""Every table and figure the paper takes from the runs, written to paper/.
+"""Write the paper's tables and figures from the finished runs:  python analysis/make_paper.py
 
-    python analysis/make_paper.py
-
-Reads results/<run>/ (metrics.json, trace.nc) and writes
-  paper/tables/   LaTeX rows for Table 3 (model comparison), Table 6 (the 6-Planet-H solution),
-                  the planet-f period comparison and Appendix C, and numbers.txt with the numbers
-                  quoted in the text (convergence, robustness checks)
-  paper/figures/  the transit, RV and corner-plot figures, under the file names the manuscript uses
-Medians with 16th-84th percentile intervals unless noted. Figures are drawn at the 6-Planet-H best
-fit, which takes a few minutes to compute the first time and is then cached in
-results/main_H6/best_fit.json.
-
-The radii and densities of the non-transiting planets (marked ** in Table 6) use our own
-implementation of the Chen & Kipping (2017) relation; the paper quotes the Forecaster package's
-values, which differ within the relation's scatter.
+Tables go to paper/tables/ and figures to paper/figures/. Values are medians with 68% intervals.
+Radii and densities of the non-transiting planets use our own implementation of the
+Chen & Kipping (2017) mass-radius relation.
 """
 import contextlib
 import functools

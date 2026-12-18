@@ -1,4 +1,4 @@
-"""TESS photometry and RV loading (same cleaning as the paper-era rv_lc_gp_*.py scripts)."""
+"""Load the TESS light curves and the RVs."""
 import dataclasses
 import pathlib
 from dataclasses import dataclass

@@ -1,11 +1,7 @@
-"""Joint TESS + RV model with a shared-period celerite2 RotationTerm GP.
+"""Joint TESS + RV model: Keplerian planets plus a celerite2 rotation GP with one shared period.
 
-Options:
-
-  k_max       every planet's RV semi-amplitude K ~ U(0, k_max) m/s; masses are derived.
-  circular    planets fitted on circular orbits (the suite uses this for f, g, i and the
-              injected planet x); the others have free e and omega.
-  prot_prior  ("normal", mu, sigma) or ("uniform", lower, upper) for P_rot [d].
+Every planet has K ~ U(0, k_max) m/s; planets in `circular` have e = 0. prot_prior is
+("normal", mu, sigma) or ("uniform", lower, upper), in days.
 """
 import dataclasses
 

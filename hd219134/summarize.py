@@ -1,7 +1,4 @@
-"""Collect results/<run>/metrics.json into results/summary/ (SUMMARY.md, model_comparison.csv).
-
-Safe to run at any time; runs that have not finished are listed as pending.
-"""
+"""Collect the finished runs into results/summary/ (SUMMARY.md and model_comparison.csv)."""
 import csv
 import json
 

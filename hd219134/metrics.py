@@ -1,12 +1,7 @@
-"""Post-sampling diagnostics and model-comparison statistics.
+"""Convergence diagnostics and model-comparison statistics of a finished run.
 
-Definitions:
-  ln L      log-likelihood of the data (model.datalogp: no priors, no Jacobians; it also contains the
-            e < 1 potential, which is below 1e-100 for any e under 0.3)
-  ln L-hat  best ln L inside the posterior's support: the best posterior draw, or the
-            posterior mode reached from the best draw of each chain, whichever is higher.
-            A likelihood-only optimum is NOT used: the light curve does not constrain
-            P_rot, so without priors P_rot runs off to ~1e4 d and the GP absorbs planets.
+  ln L-hat  best log-likelihood with the priors in place: the best posterior draw or the
+            posterior mode, whichever is higher
   BIC       k ln n - 2 ln L-hat
   DIC       D_bar + p_D, with D = -2 ln L
 """

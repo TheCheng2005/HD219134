@@ -1,17 +1,5 @@
-"""Every run in the suite, in the order they are started.
-
-Groups
-  main   the seven planet configurations compared in the paper (Table 3)
-  test   the robustness checks of planets f and i (paper Section 5): 6-Planet-H with a planet
-         injected at and away from the rotation period, a broad P_rot prior, each half of the
-         RVs, and f and i eccentric
-
-All runs: K ~ U(0, 20) m/s for every planet; f, g, i (and the injected planet x) on circular
-orbits except in test_H6_ecc; P_rot ~ N(22.56, 0.29) d except in the broad-P_rot tests.
-
-Injection runs are made by inject(P): `python run_suite.py --inject 30` fits 6-Planet-H plus a
-2.3 m/s planet injected at 30 d, in results/inject_30d/.
-"""
+"""Every run in the suite: the seven configurations of Table 3 (group main) and the robustness
+checks of planets f and i (group test)."""
 import pathlib
 import re
 import zlib
@@ -26,7 +14,7 @@ from .planets import CONFIGS, DISPUTED, PLANETS, injected_planet
 SAMPLING = dict(chains=4, tune=1500, draws=1500, target_accept=0.98)
 QUICK_SAMPLING = dict(chains=2, tune=10, draws=10, target_accept=0.9)
 
-INIT_FILE = pathlib.Path(__file__).resolve().parent.parent / "data" / "init" / "m4_paper_posterior_draws.npz"
+INIT_FILE = pathlib.Path(__file__).resolve().parent.parent / "data" / "m4_paper_posterior_draws.npz"
 K_INJ = 2.3                     # m/s, about the K of planet f
 T0_INJ = 2457000.0              # BJD, inside the dense HARPS-N/APF coverage
 BROAD_PROT = ("uniform", 10.0, 60.0)

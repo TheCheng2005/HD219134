@@ -1,7 +1,4 @@
-"""Sample and analyze one run:  python -m hd219134.run_one <run_id> [--quick]
-
-Writes results/<run_id>/{trace.nc, metrics.json, summary.csv, done.json}.
-"""
+"""Sample and analyze one run into results/<run_id>/:  python -m hd219134.run_one <run_id> [--quick]"""
 import os
 
 for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):

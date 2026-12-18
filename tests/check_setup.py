@@ -1,7 +1,6 @@
-"""Check that this machine can run the suite and computes the same model as the reference machine.
+"""Check that this machine computes the same model as the paper's:  python tests/check_setup.py
 
-    python tests/check_setup.py                    run all checks (about 2-5 minutes)
-    python tests/check_setup.py --write-reference  regenerate tests/reference_logp.json (reference machine only)
+--write-reference regenerates tests/reference_logp.json (reference machine only).
 """
 import json
 import pathlib

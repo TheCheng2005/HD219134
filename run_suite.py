@@ -1,20 +1,14 @@
-"""Run the whole HD 219134 suite unattended.
+"""Run the suite. Finished runs are skipped, so after a crash just run it again.
 
-    python run_suite.py                 check the setup, then run every unfinished or failed run
-    python run_suite.py --list          show runs and their status
-    python run_suite.py --only main_M4,main_M4+f
-    python run_suite.py --group main    (main = the paper's seven configurations, test = robustness checks)
-    python run_suite.py --inject 30     6-Planet-H + a 2.3 m/s planet injected at 30 d (any period;
-                                        several as --inject 30,35)
+    python run_suite.py                 every unfinished run
+    python run_suite.py --list          status of every run
+    python run_suite.py --group main    only the seven configurations (test: the robustness checks)
+    python run_suite.py --only main_H6,main_M4
+    python run_suite.py --inject 30     6-Planet-H + a 2.3 m/s planet injected at 30 d
     python run_suite.py --jobs 2        runs at once (default: CPU cores // 4)
-    python run_suite.py --skip-failed   leave runs that failed before alone
-    python run_suite.py --quick         tiny end-to-end test of the pipeline (results_quick/)
+    python run_suite.py --skip-failed   leave failed runs alone
+    python run_suite.py --quick         tiny chains, to test the pipeline
     python run_suite.py --summary       only rebuild results/summary/
-
-Finished runs are skipped, so after a crash, reboot or Ctrl-C just start it again.
-Interrupted runs restart from the beginning (a run cannot resume mid-sampling).
-Don't run two copies over the same runs: they would write to the same result folders. A second
-copy with --only for runs the first is not doing is fine.
 """
 import argparse
 import os

@@ -1,8 +1,4 @@
-"""Planet catalog: the literature priors used by the paper-era rv_lc_gp_*.py scripts.
-
-Every planet had the same prior in every script it appeared in, so one table
-reproduces all five published configurations.
-"""
+"""Literature period, phase and mass of each planet, and the seven planet configurations."""
 
 # P [d]; logP_sigma [dex]; t0 [BJD]; t0_sigma [d] (period and phase priors, used by every run);
 # mass [M_earth]: published mass, used only as a starting point (converted to K);
