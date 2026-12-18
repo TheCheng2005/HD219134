@@ -4,7 +4,7 @@ This repository contains the orbital analysis of the HD 219134 planetary system 
 (in prep.). It fits five TESS sectors and 24 years of radial velocities (RVs) from five
 spectrographs jointly, with `exoplanet`, PyMC and a `celerite2` Gaussian process for stellar
 rotation. It compares seven planet configurations and tests whether the disputed planets f, g and
-i are planets or stellar activity. The model is described in the paper.
+i are planets or stellar activity. More details are in the paper.
 
 ## Result
 
@@ -26,18 +26,16 @@ i are planets or stellar activity. The model is described in the paper.
 
 ## Installation
 
-Tested on macOS (Apple silicon) and Windows 11. Linux should work but is untested.
-
 1. Install [Miniforge](https://github.com/conda-forge/miniforge/releases/latest). On Windows, use
    **Miniforge Prompt** for the commands below.
-2. Create the environment (10–20 minutes):
+2. Create the environment:
    ```
    git clone https://github.com/TheCheng2005/HD219134.git
    cd HD219134
    conda env create -f environment.yml
    conda activate hd219134
    ```
-3. Check the setup (2–5 minutes). This confirms every run's model reproduces the reference
+3. Check the setup. This confirms every run's model reproduces the reference
    log-probability, and ends with "All checks passed":
    ```
    python tests/check_setup.py
@@ -46,8 +44,8 @@ Tested on macOS (Apple silicon) and Windows 11. Linux should work but is unteste
 ## Usage
 
 ```
-python run_suite.py              # run every fit (days)
-python analysis/make_paper.py    # write the paper's tables and figures (minutes)
+python run_suite.py              # run every fit 
+python analysis/make_paper.py    # write the paper's tables and figures 
 ```
 
 `run_suite.py` skips finished runs, so after a crash or reboot just run it again. Results go to
@@ -58,37 +56,35 @@ python analysis/make_paper.py    # write the paper's tables and figures (minutes
 |---|---|
 | `--list` | status of every run |
 | `--group main` | only the seven configurations (`test`: the robustness checks) |
-| `--only main_H6,main_M4` | only these runs |
+| `--only main_H6,main_M4` | only these two runs |
 | `--inject 30` | 6-Planet-H plus a 2.3 m/s planet injected at 30 d (any period) |
 | `--jobs 2` | runs at once (default: CPU cores ÷ 4) |
-| `--quick` | tiny chains, to test the pipeline (results in `results_quick/`) |
+| `--quick` | quick run to test the pipeline (results in `results_quick/`) |
 | `--summary` | only rebuild `results/summary/` |
 
-Each run uses 4 cores and took 26–32 h on a laptop (Intel Core Ultra 5, 3 runs at once). Keep the
-computer awake: on macOS start with `caffeinate -i python run_suite.py`; on Linux use
-`systemd-inhibit`; on Windows the suite does this itself, but untick "QuickEdit Mode" in the
-console's Properties, or a click in the window pauses it.
+Each run uses 4 cores and took 26–32 h on an Intel Corp Ultra 5 laptop. Please keep the
+computer awake during the runs.
 
 ## Runs
 
 All runs are defined in `hd219134/runs.py`.
 
-| Run | What it is |
+| Run | Planet Config |
 |---|---|
-| `main_H6` | 6-Planet-H: b c f d i h (adopted) |
+| `main_H6` | 6-Planet-H: b c f d i h (best) |
 | `main_V6` | 6-Planet-V: b c f d g h |
 | `main_M4+f` | 5-Planet-1: b c f d h |
 | `main_P5` | 5-Planet-2: b c d i h |
 | `main_M4+g` | 5-Planet-3: b c d g h |
 | `main_M4` | 4-Planet-M: b c d h |
 | `main_G4` | 4-Planet-G: b c f d |
-| `inject_22.56d` | 6-Planet-H + a planet injected at the rotation period |
+| `inject_22.56d` | 6-Planet-H + injects a planet at the period=22.56 days |
 | `inject_22.56d_phase0.25` | the same, a quarter orbit later |
 | `inject_27d` | the same at 27 d, away from the rotation period |
 | `test_H6_broadProt` | 6-Planet-H with P_rot ~ U(10, 60) d |
-| `test_M4_broadProt` | 4-Planet-M with the same prior |
+| `test_M4_broadProt` | 4-Planet-M with the same P_rot prior |
 | `test_H6_early` | 6-Planet-H fitted to the RVs before BJD 2457000 |
-| `test_H6_late` | 6-Planet-H fitted to the RVs from BJD 2457000 on |
+| `test_H6_late` | 6-Planet-H fitted to the RVs after BJD 2457000 |
 | `test_H6_ecc` | 6-Planet-H with f and i on eccentric orbits |
 
 ## Data
