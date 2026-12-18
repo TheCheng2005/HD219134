@@ -58,7 +58,7 @@ python analysis/make_paper.py    # write the paper's tables and figures
 | `--group main` | only the seven configurations (`test`: the robustness checks) |
 | `--only main_H6,main_M4` | only these two runs |
 | `--inject 30` | 6-Planet-H plus a 2.3 m/s planet injected at 30 d (any period) |
-| `--jobs 2` | runs at once (default: CPU cores ÷ 4) |
+| `--jobs 2` | 2 runs at once (default: total CPU cores ÷ 4) |
 | `--quick` | quick run to test the pipeline (results in `results_quick/`) |
 | `--summary` | only rebuild `results/summary/` |
 
