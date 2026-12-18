@@ -44,8 +44,8 @@ i are planets or stellar activity. More details are in the paper.
 ## Usage
 
 ```
-python run_suite.py              # run every fit 
-python analysis/make_paper.py    # write the paper's tables and figures 
+python run_suite.py              # run every fit
+python analysis/make_paper.py    # write the paper's tables and figures
 ```
 
 `run_suite.py` skips finished runs, so after a crash or reboot just run it again. Results go to
@@ -62,7 +62,7 @@ python analysis/make_paper.py    # write the paper's tables and figures
 | `--quick` | quick run to test the pipeline (results in `results_quick/`) |
 | `--summary` | only rebuild `results/summary/` |
 
-Each run uses 4 cores and took 26–32 h on an Intel Corp Ultra 5 laptop. Please keep the
+Each run uses 4 cores and took 26–32 h on an Intel Core Ultra 5 laptop. Please keep the
 computer awake during the runs.
 
 ## Runs
